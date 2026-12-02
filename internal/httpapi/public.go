@@ -1,9 +1,47 @@
 package httpapi
 
 import (
+	"embed"
 	"encoding/json"
 	"net/http"
 )
+
+//go:embed web/*
+var publicFiles embed.FS
+
+func (a *API) servePublic(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	file, contentType := "", ""
+	switch r.URL.Path {
+	case "/":
+		file, contentType = "index.html", "text/html; charset=utf-8"
+	case "/app.css":
+		file, contentType = "app.css", "text/css; charset=utf-8"
+	case "/app.js":
+		file, contentType = "app.js", "text/javascript; charset=utf-8"
+	case "/api-info", "/healthz":
+		r.Pattern = r.Method + " " + r.URL.Path
+		if r.Method != http.MethodHead {
+			a.publicInfo(w, r)
+		}
+		return true
+	default:
+		return false
+	}
+	r.Pattern = r.Method + " " + r.URL.Path
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if r.Method != http.MethodHead {
+		body, _ := publicFiles.ReadFile("web/" + file)
+		_, _ = w.Write(body)
+	}
+	return true
+}
 
 // Public discovery and liveness expose no account data or credentials. All
 // wallet reads and writes continue through authentication and authorization.

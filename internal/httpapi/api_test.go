@@ -219,7 +219,7 @@ func TestRoutingErrorsAndAdmissionLimit(t *testing.T) {
 
 func TestPublicDiscoveryDoesNotExposeWalletAccess(t *testing.T) {
 	api := testAPI(t, io.Discard)
-	for _, path := range []string{"/", "/healthz"} {
+	for _, path := range []string{"/api-info", "/healthz"} {
 		r := request(api, -1, "GET", path, "", "")
 		requireStatus(t, r, 200)
 		for _, client := range testClients {

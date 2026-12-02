@@ -67,6 +67,10 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	if err := api.EnablePlayground(); err != nil {
+		return fmt.Errorf("initialize playground: %w", err)
+	}
+	defer api.ClosePlayground()
 	server := &http.Server{
 		Addr: *addr, Handler: api, ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second,
