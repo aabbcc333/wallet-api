@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try a Go wallet API: deposit, transfer, and replay requests in your own isolated demo.">
+  <title>Wallet · API playground</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Wallet playground home"><span class="brand-icon" aria-hidden="true">W</span> wallet<span class="brand-divider">/</span><span class="brand-sub">API playground</span></a>
+    <a class="source-link" href="https://github.com/aabbcc333/wallet-api" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div><p class="eyebrow">GO + SQLITE · LIVE DEMO</p><h1 id="page-title">A wallet you can put to the test.</h1><p class="intro-copy">Move funds between two accounts. Retry a request. Try breaking the rules.<br class="desktop-break"> Watch the real API respond, right here.</p></div>
+      <div class="session-controls"><button id="start" class="button primary">Start demo <span aria-hidden="true">→</span></button><span id="session-status" class="muted">No signup or API key needed</span></div>
+    </section>
+
+    <div class="notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong>Your own sandbox.</strong> Demo funds only. Sessions last 20 minutes and are separate from the persistent wallet API. Refreshing this page starts fresh.</p></div>
+    <noscript><p class="message error">Enable JavaScript to use the interactive playground. You can also read the <a href="/api-info">API reference</a>.</p></noscript>
+    <div id="message" class="message" role="status" aria-live="polite">Start a demo to create Alice and Bob’s accounts, with ₹100.00 in Alice’s wallet.</div>
+
+    <section class="balances" aria-label="Account balances">
+      <article class="balance-card"><div class="account-heading"><span class="avatar alice" aria-hidden="true">A</span><div><h2>Alice</h2><p>Account owner</p></div><span class="account-badge">01</span></div><p class="balance" id="alice-balance">—</p><p class="account-id" id="alice-id">Waiting for a session</p></article>
+      <article class="balance-card"><div class="account-heading"><span class="avatar bob" aria-hidden="true">B</span><div><h2>Bob</h2><p>Account owner</p></div><span class="account-badge">02</span></div><p class="balance" id="bob-balance">—</p><p class="account-id" id="bob-id">Waiting for a session</p></article>
+      <article class="balance-card total-card"><div class="account-heading"><div><h2>Combined balance</h2><p>Across both wallets</p></div><button id="refresh" class="text-button" disabled aria-label="Refresh both balances">Refresh ↻</button></div><p class="balance" id="total-balance">—</p><p class="account-id">Transfers keep this total unchanged.</p></article>
+    </section>
+
+    <div class="workspace">
+      <section class="operations" aria-labelledby="operations-title">
+        <div class="section-heading"><h2 id="operations-title">Make a move</h2><span class="muted">Amounts in INR</span></div>
+        <div class="forms">
+          <form id="transfer-form" class="panel">
+            <div class="panel-heading"><span class="operation-icon" aria-hidden="true">⇄</span><h3>Transfer funds</h3></div>
+            <p class="panel-copy">One atomic move between accounts.</p>
+            <label for="direction">From → to</label><select id="direction" disabled><option value="alice">Alice → Bob</option><option value="bob">Bob → Alice</option></select>
+            <label for="transfer-amount">Amount</label><div class="amount-field"><span aria-hidden="true">₹</span><input id="transfer-amount" inputmode="decimal" type="text" value="25.00" maxlength="10" autocomplete="off" required disabled></div>
+            <button id="transfer" class="button primary full-width" type="submit" disabled>Transfer funds <span aria-hidden="true">→</span></button>
+          </form>
+          <form id="deposit-form" class="panel">
+            <div class="panel-heading"><span class="operation-icon deposit-icon" aria-hidden="true">+</span><h3>Add demo funds</h3></div>
+            <p class="panel-copy">Uses your session’s deposit role.</p>
+            <label for="deposit-target">To account</label><select id="deposit-target" disabled><option value="alice">Alice</option><option value="bob">Bob</option></select>
+            <label for="deposit-amount">Amount</label><div class="amount-field"><span aria-hidden="true">₹</span><input id="deposit-amount" inputmode="decimal" type="text" value="100.00" maxlength="10" autocomplete="off" required disabled></div>
+            <button id="deposit" class="button secondary full-width" type="submit" disabled>Add funds <span aria-hidden="true">+</span></button>
+          </form>
+        </div>
+        <section class="panel checks" aria-labelledby="checks-title">
+          <div class="section-heading"><h3 id="checks-title">Test the guarantees</h3><span class="small-tag">REAL API REQUESTS</span></div>
+          <p class="panel-copy">Run a scenario and inspect the response on the right.</p>
+          <div class="check-list">
+            <button id="replay" class="check-button" disabled><span><strong>Replay last request</strong><small>Same key, same response. No second debit or deposit.</small></span><span aria-hidden="true">↻</span></button>
+            <button id="concurrent" class="check-button" disabled><span><strong>Send 4 concurrent retries</strong><small>Four identical ₹1 transfers. One committed effect.</small></span><span aria-hidden="true">⇉</span></button>
+            <button id="overdraft" class="check-button" disabled><span><strong>Try an overdraft</strong><small>Attempt to spend more than the sender’s balance.</small></span><span aria-hidden="true">↗</span></button>
+            <button id="ownership" class="check-button" disabled><span><strong>Try unauthorized access</strong><small>Ask for Alice’s balance using Bob’s credentials.</small></span><span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+      </section>
+
+      <section class="inspector" aria-labelledby="inspector-title">
+        <div class="inspector-header"><div><span class="live-dot" aria-hidden="true"></span><h2 id="inspector-title">Request inspector</h2></div><span id="response-status" class="response-status">READY</span></div>
+        <div class="inspector-body">
+          <p id="request-line" class="request-line">Waiting for your first request</p>
+          <dl class="request-meta"><div><dt>Principal</dt><dd id="request-actor">—</dd></div><div><dt>Latency</dt><dd id="response-latency">—</dd></div><div><dt>Replayed</dt><dd id="response-replayed">—</dd></div></dl>
+          <p class="code-label">IDEMPOTENCY KEY</p><code id="request-key" class="key-value">Generated for every new write</code>
+          <p class="code-label">REQUEST BODY</p><pre id="request-body" tabindex="0">// Select an action to see its request.</pre>
+          <p class="code-label">RESPONSE BODY</p><pre id="response-body" tabindex="0">// Responses come from the Go API.
+// All amounts are integer paise.
+// 100 paise = ₹1.00</pre>
+          <p class="inspector-note">Bearer tokens stay in this tab’s memory and are hidden from this inspector.</p>
+        </div>
+        <div class="history"><h3>Recent requests</h3><ol id="history"><li class="empty-history">Your session’s requests will appear here.</li></ol></div>
+      </section>
+    </div>
+    <footer><p>Built with Go &amp; SQLite. Every action runs through the wallet’s real transaction engine.</p><a href="/api-info" target="_blank" rel="noopener">API reference ↗</a></footer>
+  </main>
+</body>
+</html>

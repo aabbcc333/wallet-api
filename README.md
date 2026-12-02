@@ -6,9 +6,35 @@ and durable idempotency. All amounts are signed 64-bit **integer paise**: `100` 
 
 Hosted API: https://wallet-api-production-08c6dd88.up.railway.app
 
-The public root describes the API. Wallet operations require reviewer credentials
-provided privately by the project owner; credentials are never embedded in this
-repository or the public page.
+Open the hosted URL and click **Start demo** to test the wallet in your browser.
+The page creates an isolated session, Alice and Bob's accounts, and ₹100.00 in
+Alice's wallet. Transfer funds, add demo funds, replay a request, send four
+concurrent retries, try an overdraft, or attempt unauthorized balance access.
+The request inspector shows the actual HTTP status, JSON response, idempotency
+key and replay header. No signup, installation or reviewer token is needed.
+
+The frontend is plain HTML/CSS/JavaScript embedded in the Go binary. It uses the
+same authenticated handlers and SQLite transaction engine as the persistent API.
+Each session gets a separate private temporary database and randomly generated
+Alice, Bob and cashier credentials. These cannot authenticate against the main
+API or another session. Browser credentials stay in memory, with no local storage
+or cookies; the page never embeds configured persistent wallet credentials.
+
+Sessions expire after 20 minutes, are removed on reset or orderly shutdown, and
+are swept within a minute after expiration. Restarting the service or refreshing
+the page requires a fresh demo; an abandoned session expires automatically.
+There are at most 32 active sessions and 600 authenticated requests per session.
+Creation has a global burst of six and refills one slot every five seconds;
+the shared 64-request admission limit also applies to demo operations. This is
+a bounded public demo with fictional funds, not a real-money funding endpoint.
+
+The persistent wallet endpoints still require credentials supplied privately
+by the project owner. `/api-info` returns the JSON API overview and `/healthz`
+provides liveness. Demo wallet routes live under `/demo/{session_id}`; wallet
+writes still require idempotency keys. `POST /demo/sessions` with `{}` creates
+the temporary session (a lifecycle operation, not an idempotent financial write),
+and authenticated `DELETE /demo/{session_id}` ends it. Cross-origin lifecycle
+requests are refused. The UI uses only same-origin assets and a restrictive CSP.
 
 ## Run
 
@@ -41,6 +67,11 @@ make test   # all tests with Go's race detector
 make check  # go vet
 make build  # bin/wallet
 ```
+
+To exercise the frontend's event handlers against a running API without browser
+automation, run `WALLET_PLAYGROUND_URL=http://127.0.0.1:8080 node scripts/playground-smoke.mjs`
+(Node 22+). This checks the real request flow and cleans up its sessions; it is
+not a visual browser test. Use the hosted HTTPS URL to verify a deployment.
 
 ## Railway deployment
 
@@ -260,7 +291,7 @@ that terminates HTTPS and restricts direct access. Demo mode is always restricte
 to loopback. The HTTP
 server sets read, header, write and idle timeouts and limits header size. Requests
 have a five-second context deadline, bodies are limited to 4 KiB, and at most 64
-authenticated requests enter the application concurrently. The DB pool has four
+non-static requests enter the application concurrently. Each DB pool has four
 connections. This bounds application work; a public deployment also needs an
 edge connection limit and rate limiting appropriate to its users.
 

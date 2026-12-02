@@ -40,6 +40,7 @@ type API struct {
 	logger      *slog.Logger
 	mux         *http.ServeMux
 	slots       chan struct{}
+	playground  *playground
 }
 
 func New(s *store.Store, clients []Client, logger *slog.Logger) (*API, error) {
@@ -92,15 +93,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.logger.Info("request", "request_id", requestID, "method", r.Method,
 			"route", r.Pattern, "status", sw.status, "duration_ms", time.Since(start).Milliseconds())
 	}()
-	if r.Method == http.MethodGet && (r.URL.Path == "/" || r.URL.Path == "/healthz") {
-		r.Pattern = "GET " + r.URL.Path
-		a.publicInfo(sw, r)
-		return
-	}
-	actor, ok := a.authenticate(r)
-	if !ok {
-		sw.Header().Set("WWW-Authenticate", "Bearer")
-		writeError(sw, 401, "unauthorized", "Valid bearer credentials are required.")
+	if a.servePublic(sw, r) {
 		return
 	}
 	select {
@@ -110,9 +103,20 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(sw, 503, "unavailable", "The service is busy; retry with the same idempotency key.")
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), actorKey{}, actor), 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 	r = r.WithContext(ctx)
+	if a.playground != nil && strings.HasPrefix(r.URL.Path, "/demo/") {
+		a.playground.serveHTTP(sw, r)
+		return
+	}
+	actor, ok := a.authenticate(r)
+	if !ok {
+		sw.Header().Set("WWW-Authenticate", "Bearer")
+		writeError(sw, 401, "unauthorized", "Valid bearer credentials are required.")
+		return
+	}
+	r = r.WithContext(context.WithValue(r.Context(), actorKey{}, actor))
 	// Resolve first to keep even routing errors in the JSON error contract.
 	handler, pattern := a.mux.Handler(r)
 	if pattern == "" {
