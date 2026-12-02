@@ -4,6 +4,12 @@ A small Go wallet service for the SafeAI take-home. It supports accounts, deposi
 transfers and balances, with persistent SQLite storage, concurrent-transfer tests,
 and durable idempotency. All amounts are signed 64-bit **integer paise**: `100` is ₹1.
 
+Hosted API: https://wallet-api-production-08c6dd88.up.railway.app
+
+The public root describes the API. Wallet operations require reviewer credentials
+provided privately by the project owner; credentials are never embedded in this
+repository or the public page.
+
 ## Run
 
 Requires Go 1.26.11 or newer and Make. An older Go installation with automatic
@@ -44,6 +50,10 @@ startup, health check and single-replica settings. Attach a persistent volume at
 Set `WALLET_CLIENTS_JSON` as a private service variable containing the same client
 array described below. Use newly generated reviewer credentials, not local demo
 credentials. Never put them in the repository or public URL.
+
+If the hosting CLI does not apply file settings, set the service build command to
+`go build -trimpath -o bin/wallet ./cmd/wallet`, start command to
+`bin/wallet -behind-proxy -db /data/wallet.db`, and health-check path to `/healthz`.
 
 The process reads Railway's `PORT`. The explicit `-behind-proxy` flag permits HTTP
 inside the hosting network because Railway terminates public HTTPS; do not use
