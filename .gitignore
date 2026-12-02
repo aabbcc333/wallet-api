@@ -1,0 +1,9 @@
+/.local/
+/.truxt/
+/bin/
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+coverage.out

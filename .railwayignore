@@ -1,0 +1,9 @@
+.git/
+.local/
+.truxt/
+bin/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*

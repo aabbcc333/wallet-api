@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "go build -trimpath -ldflags='-s -w' -o bin/wallet ./cmd/wallet"
+  },
+  "deploy": {
+    "startCommand": "bin/wallet -behind-proxy -db /data/wallet.db",
+    "healthcheckPath": "/healthz",
+    "healthcheckTimeout": 60,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 3,
+    "numReplicas": 1
+  }
+}
